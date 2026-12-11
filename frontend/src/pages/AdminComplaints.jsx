@@ -1,0 +1,17 @@
+import { useEffect, useState } from "react";
+import api from "../api";
+import StatusBadge from "../components/StatusBadge";
+import PriorityBadge from "../components/PriorityBadge";
+const statuses=["Pending","In Progress","Resolved","Rejected"];
+export default function AdminComplaints() {
+ const [items,setItems]=useState([]); const [filters,setFilters]=useState({status:"",priority:"",category:""}); const [error,setError]=useState(""); const [saving,setSaving]=useState("");
+ const load=()=>api.get("/admin/complaints",{params:filters}).then(r=>setItems(r.data.complaints)).catch(e=>setError(e.response?.data?.message||"Could not load complaints"));
+ useEffect(()=>{load();},[filters.status,filters.priority,filters.category]);
+ const update=async (id,patch)=>{setSaving(id);setError("");try{await api.patch(`/admin/complaints/${id}`,patch);await load();}catch(e){setError(e.response?.data?.message||"Update failed");}finally{setSaving("");}};
+ return <><div className="page-heading"><p className="eyebrow">COMPLAINT MANAGEMENT</p><h1>All complaints</h1><p className="muted">Review student reports, update progress and leave a response.</p></div>
+ {error&&<div className="alert">{error}</div>}<section className="panel"><div className="filters"><select value={filters.status} onChange={e=>setFilters({...filters,status:e.target.value})}><option value="">All statuses</option>{statuses.map(s=><option key={s}>{s}</option>)}</select><select value={filters.priority} onChange={e=>setFilters({...filters,priority:e.target.value})}><option value="">All priorities</option>{["High","Medium","Low"].map(s=><option key={s}>{s}</option>)}</select><select value={filters.category} onChange={e=>setFilters({...filters,category:e.target.value})}><option value="">All categories</option>{["Network / Wi-Fi","Cleanliness","Classroom","Washroom","Electricity","Water Supply","Library","Canteen","Security","Transport","Other"].map(s=><option key={s}>{s}</option>)}</select><span className="muted result-count">{items.length} result(s)</span></div>
+ {items.length===0?<div className="empty"><h3>No matching complaints</h3><p>Try changing or clearing the filters.</p></div>:<div className="admin-list">{items.map(x=><article className="complaint-card" key={x._id}><div className="complaint-card-top"><div><div className="badge-row"><PriorityBadge value={x.priority}/><StatusBadge value={x.status}/></div><h3>{x.title}</h3><p className="muted">{x.category} · Submitted by {x.studentName} · {new Date(x.createdAt).toLocaleString()}</p></div><span className="ticket-id">#{x._id.slice(-7).toUpperCase()}</span></div>
+ <p className="description-text">{x.description}</p>{x.adminResponse&&<div className="response-note"><strong>Previous admin response:</strong> {x.adminResponse}</div>}
+ <div className="admin-edit"><label>Update status<select value={x.status} onChange={e=>update(x._id,{status:e.target.value})} disabled={saving===x._id}>{statuses.map(s=><option key={s}>{s}</option>)}</select></label><label className="response-field">Admin response<input id={`response-${x._id}`} defaultValue={x.adminResponse} placeholder="Add an update for the student"/></label><button className="btn primary small" disabled={saving===x._id} onClick={()=>update(x._id,{adminResponse:document.getElementById(`response-${x._id}`).value})}>{saving===x._id?"Saving...":"Save response"}</button></div>
+ </article>)}</div>}</section></>;
+}
