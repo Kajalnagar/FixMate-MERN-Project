@@ -5,7 +5,20 @@ const path = require("path");
 const connectDB = require("./src/config/db");
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
+
+const allowedOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
+  },
+}));
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (_req, res) => res.json({ message: "FixMate API is running" }));
