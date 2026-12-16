@@ -403,6 +403,21 @@ FixMate uses authentication and authorization mechanisms to protect application 
 
 ## 13. Local Installation and Environment Setup
 
+### Run the complete app with Docker
+
+Docker and the Docker Compose plugin are required. From the repository root, copy `.env.example` to `.env`, then set a unique `JWT_SECRET` and `ADMIN_PASSWORD`. The `.env` file is ignored by Git.
+
+```bash
+cp .env.example .env
+# Edit .env and replace the placeholder values.
+docker compose up --build -d
+docker compose run --rm backend npm run seed:admin
+```
+
+Open the frontend at `http://localhost:3000`. Sign in as the admin using the `ADMIN_EMAIL` and `ADMIN_PASSWORD` values from `.env`. The API is available at `http://localhost:5000`; MongoDB data is stored in a Docker volume.
+
+Stop the app with `docker compose down`. To also remove the database volume and its data, run `docker compose down -v`.
+
 ### Prerequisites
 
 Install the following software:
