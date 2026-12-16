@@ -403,6 +403,21 @@ FixMate uses authentication and authorization mechanisms to protect application 
 
 ## 13. Local Installation and Environment Setup
 
+### Run the complete app with Docker
+
+Docker and the Docker Compose plugin are required. From the repository root, copy `.env.example` to `.env`, then set a unique `JWT_SECRET` and `ADMIN_PASSWORD`. The `.env` file is ignored by Git.
+
+```bash
+cp .env.example .env
+# Edit .env and replace the placeholder values.
+docker compose up --build -d
+docker compose run --rm backend npm run seed:admin
+```
+
+Open the frontend at `http://localhost:3000`. Sign in as the admin using the `ADMIN_EMAIL` and `ADMIN_PASSWORD` values from `.env`. The API is available at `http://localhost:5000`; MongoDB data is stored in a Docker volume.
+
+Stop the app with `docker compose down`. To also remove the database volume and its data, run `docker compose down -v`.
+
 ### Prerequisites
 
 Install the following software:
@@ -519,30 +534,16 @@ Testing should be performed with valid and invalid inputs to verify the correctn
 
 ## 15. Deployment
 
-FixMate is a full-stack application and requires separate deployment of its frontend, backend and database.
+### Deploy the full app on Render
 
-Possible deployment services include:
+The root `render.yaml` Blueprint deploys the frontend and API together as one Render web service. MongoDB must be hosted separately on MongoDB Atlas.
 
-**GitHub:** Source-code hosting and version control.
+1. Create a MongoDB Atlas database and database user. Allow connections from Render in the Atlas Network Access settings; for a quick setup, Atlas permits `0.0.0.0/0`, but restrict this to Render's outbound IP ranges when available.
+2. In Render, choose **New → Blueprint**, connect this GitHub repository, and select the branch containing `render.yaml`.
+3. When prompted, set `MONGO_URI` to the Atlas connection URI for the `fixmate` database, and provide `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD`. The Blueprint generates `JWT_SECRET`; secrets are configured in Render and must not be committed to GitHub.
+4. Deploy the Blueprint and open the generated `https://<service-name>.onrender.com` URL.
 
-**MongoDB Atlas:** Cloud database hosting.
-
-**Render:** Backend Node.js and Express deployment.
-
-**Vercel:** React frontend deployment.
-
-### General Deployment Workflow
-
-1. Upload the project source code to GitHub.
-2. Create a MongoDB Atlas database.
-3. Configure the backend environment variables.
-4. Deploy the backend on Render.
-5. Configure the frontend API URL to point to the deployed backend.
-6. Deploy the frontend on Vercel.
-7. Configure the backend CORS settings to allow the deployed frontend domain.
-8. Test registration, login and complaint management.
-
-GitHub stores the source code; it does not independently run the complete MERN application or host its MongoDB database.
+The service seeds or updates its configured admin account when it starts. GitHub hosts the source code; Render hosts the application, and Atlas hosts the database.
 
 ---
 
